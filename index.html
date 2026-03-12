@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blow Job Season | Cycle Tracker</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --accent: #8b5cf6;
+            --red: #ef4444;
+            --growth: #4ade80;
+            --peak: #ec4899;
+            --wind: #60a5fa;
+            --text: #f8fafc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card);
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #7c3aed, #db2777);
+            padding: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+        }
+
+        .visual-area {
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .cycle-ring {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 8px solid #334155;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            transition: border-color 0.5s ease;
+        }
+
+        .day-number { font-size: 48px; font-weight: 800; line-height: 1; }
+        .day-label { font-size: 12px; text-transform: uppercase; opacity: 0.6; font-weight: 600; }
+
+        .indicator {
+            position: absolute;
+            top: 0; left: 50%;
+            width: 16px; height: 16px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px currentColor;
+            transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .phase-info { margin-top: 24px; text-align: center; }
+        .phase-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .controls {
+            padding: 24px;
+            background: rgba(15, 23, 42, 0.3);
+            border-top: 1px solid #334155;
+        }
+
+        .input-group { margin-bottom: 16px; }
+        label { display: block; font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; }
+        input[type="date"] {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .forecast {
+            padding: 24px;
+            background: #0f172a;
+        }
+
+        .forecast-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .forecast-item {
+            background: #1e293b;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .forecast-item span { display: block; font-weight: 800; color: var(--peak); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Blow Job Season</h1>
+    </div>
+
+    <div class="visual-area">
+        <div class="cycle-ring" id="ring">
+            <div id="indicator-wrap" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0;">
+                <div class="indicator" id="dot"></div>
+            </div>
+            <div class="day-number" id="currentDay">1</div>
+            <div class="day-label">Day</div>
+        </div>
+
+        <div class="phase-info">
+            <div class="phase-badge" id="badge">
+                <i id="phase-icon" data-lucide="droplets"></i>
+                <span id="phase-name">Red Season</span>
+            </div>
+            <p id="phase-desc" style="font-style: italic; opacity: 0.7; margin: 0; font-size: 14px;">Rest and recharge.</p>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Last Season Start</label>
+            <input type="date" id="startDate">
+        </div>
+        <div class="input-group">
+            <label id="cycleLabel">Cycle Length: 28 Days</label>
+            <input type="range" id="cycleRange" min="21" max="35" value="28" style="width:100%; accent-color: var(--accent);">
+        </div>
+    </div>
+
+    <div class="forecast">
+        <label>Next 3 Seasons</label>
+        <div class="forecast-grid" id="forecastGrid"></div>
+    </div>
+</div>
+
+<script>
+    const startDateInput = document.getElementById('startDate');
+    const cycleRange = document.getElementById('cycleRange');
+    const cycleLabel = document.getElementById('cycleLabel');
+    const currentDayEl = document.getElementById('currentDay');
+    const phaseNameEl = document.getElementById('phase-name');
+    const phaseDescEl = document.getElementById('phase-desc');
+    const badgeEl = document.getElementById('badge');
+    const ringEl = document.getElementById('ring');
+    const dotEl = document.getElementById('dot');
+    const indicatorWrap = document.getElementById('indicator-wrap');
+    const forecastGrid = document.getElementById('forecastGrid');
+
+    // Set default date to today
+    startDateInput.value = new Date().toISOString().split('T')[0];
+
+    const phases = [
+        { limit: 5, name: "Red Season", color: "var(--red)", icon: "droplets", desc: "Rest and recharge." },
+        { limit: 13, name: "Growth Season", color: "var(--growth)", icon: "zap", desc: "Energy is rising." },
+        { limit: 16, name: "Peak Season", color: "var(--peak)", icon: "heart", desc: "High fertility/energy." },
+        { limit: 100, name: "Wind Down", color: "var(--wind)", icon: "coffee", desc: "The pre-reset phase." }
+    ];
+
+    function updateTracker() {
+        const start = new Date(startDateInput.value);
+        const today = new Date();
+        const cycleLen = parseInt(cycleRange.value);
+        
+        cycleLabel.innerText = `Cycle Length: ${cycleLen} Days`;
+
+        // Calculate current day
+        const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+        const currentDay = (diffDays % cycleLen) + 1;
+        const normalizedDay = currentDay <= 0 ? currentDay + cycleLen : currentDay;
+
+        currentDayEl.innerText = normalizedDay;
+
+        // Determine Phase
+        const phase = phases.find(p => normalizedDay <= p.limit) || phases[3];
+        
+        // Update UI Colors
+        badgeEl.style.backgroundColor = phase.color;
+        badgeEl.style.color = "#000";
+        ringEl.style.borderColor = phase.color;
+        dotEl.style.backgroundColor = phase.color;
+        dotEl.style.color = phase.color; // for shadow
+        
+        phaseNameEl.innerText = phase.name;
+        phaseDescEl.innerText = phase.desc;
+        document.getElementById('phase-icon').setAttribute('data-lucide', phase.icon);
+        lucide.createIcons();
+
+        // Rotate Indicator
+        const rotation = (normalizedDay / cycleLen) * 360;
+        indicatorWrap.style.transform = `rotate(${rotation}deg)`;
+
+        // Forecast Logic
+        forecastGrid.innerHTML = '';
+        for(let i = 1; i <= 3; i++) {
+            let nextDate = new Date(start);
+            nextDate.setDate(start.getDate() + (cycleLen * i));
+            const options = { month: 'short', day: 'numeric' };
+            forecastGrid.innerHTML += `
+                <div class="forecast-item">
+                    <span>Season ${i}</span>
+                    ${nextDate.toLocaleDateString(undefined, options)}
+                </div>
+            `;
+        }
+    }
+
+    startDateInput.addEventListener('change', updateTracker);
+    cycleRange.addEventListener('input', updateTracker);
+
+    // Initial load
+    updateTracker();
+</script>
+
+</body>
+</html>
